@@ -5,3 +5,8 @@ edition = "2024"
 
 [dependencies]
 actix-web = "4"
+aws-config = "1.13.4"
+aws-sdk-s3 = "1.162.0"
+uuid = { version = "1.29.3", features = ["v4"] }
+tokio = { version = "1.54.1", features = ["full"] }
+serde = { version = "1.0.229", features = ["derive"] }
