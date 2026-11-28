@@ -15,6 +15,7 @@ afterwards:
 ```
 export AWS_ACCESS_KEY_ID=devuser AWS_SECRET_ACCESS_KEY=devpassword123 AWS_REGION=us-east-1
 export S3_ENDPOINT=http://localhost:9000
+export S3_BUCKET=blink-dev
 
 aws --endpoint-url $S3_ENDPOINT s3 mb s3://blink-dev
 
