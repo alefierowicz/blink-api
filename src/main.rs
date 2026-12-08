@@ -1,8 +1,8 @@
 mod state;
 use actix_web::{App, HttpResponse, HttpServer, Responder, get, web};
 use aws_config::BehaviorVersion;
-use state::AppState;
 use serde_json::json;
+use state::AppState;
 
 type S = web::Data<AppState>;
 #[get("/")]
@@ -29,13 +29,24 @@ async fn main() -> std::io::Result<()> {
 
     let shared = aws_config::defaults(BehaviorVersion::latest()).load().await;
     let mut builder = aws_sdk_s3::config::Builder::from(&shared);
-    
+
     if let Some(ep) = s3_endpoint {
         builder = builder.endpoint_url(ep).force_path_style(true);
     }
 
     let s3 = aws_sdk_s3::Client::from_conf(builder.build());
-    let state = web::Data::new(AppState {s3, bucket: s3_bucket_name});
+    let state = web::Data::new(AppState {
+        s3,
+        bucket: s3_bucket_name,
+    });
 
-    HttpServer::new(move || App::new().app_data(state.clone()).service(index).service(healthz)).bind(("127.0.0.1", 8080))?.run().await
+    HttpServer::new(move || {
+        App::new()
+            .app_data(state.clone())
+            .service(index)
+            .service(healthz)
+    })
+    .bind(("127.0.0.1", 8080))?
+    .run()
+    .await
 }
