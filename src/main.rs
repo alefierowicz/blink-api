@@ -17,7 +17,7 @@ async fn index(state: S) -> impl Responder {
 
 #[get("/healthz")]
 async fn healthz(state: S) -> impl Responder {
-    match state.s3.head_bucket().bucket(&state.bucket).send().await {
+    match state.s3_client.head_bucket().bucket(&state.bucket).send().await {
         Ok(_) => HttpResponse::Ok().json(json!({"status":"ok"})),
         Err(e) => {
             eprintln!("{e:?}");
@@ -28,7 +28,7 @@ async fn healthz(state: S) -> impl Responder {
 
 #[get("/files")]
 async fn files(state:S) -> impl Responder {
-    let mut response = state.s3
+    let mut response = state.s3_client
         .list_objects_v2()
         .bucket(&state.bucket)
         .max_keys(10)
@@ -66,9 +66,9 @@ async fn main() -> std::io::Result<()> {
         builder = builder.endpoint_url(ep).force_path_style(true);
     }
 
-    let s3 = aws_sdk_s3::Client::from_conf(builder.build());
+    let s3_client = aws_sdk_s3::Client::from_conf(builder.build());
     let state = web::Data::new(AppState {
-        s3,
+        s3_client,
         bucket: s3_bucket_name,
     });
 
