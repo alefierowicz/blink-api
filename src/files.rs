@@ -1,8 +1,11 @@
 use crate::state::S;
 use actix_web::{HttpResponse, Responder, get, post, web};
-use aws_sdk_s3::primitives::DateTimeFormat;
+use aws_sdk_s3::{presigning::PresigningConfig, primitives::DateTimeFormat};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use uuid::Uuid;
+
+const UPLOAD_EXPIRY_SEC: u64 = 600;
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(list).service(upload);
@@ -57,11 +60,12 @@ async fn list(state: S) -> impl Responder {
             }
         }
     }
+
     HttpResponse::Ok().json(items)
 }
 
 #[post("/uploads")]
-async fn upload(_state: S, body: web::Json<UploadRequest>) -> impl Responder {
+async fn upload(state: S, body: web::Json<UploadRequest>) -> impl Responder {
     // invalid filenames getting bad req
     if body.filename.contains('/') || body.filename.contains('\\') || body.filename.is_empty() {
         return HttpResponse::BadRequest().json(json!({
@@ -69,5 +73,36 @@ async fn upload(_state: S, body: web::Json<UploadRequest>) -> impl Responder {
         }));
     }
 
-    HttpResponse::InternalServerError().finish()
+    // presigned url expiry config
+    let cfg = match PresigningConfig::expires_in(std::time::Duration::from_secs(UPLOAD_EXPIRY_SEC))
+    {
+        Ok(result) => result,
+        Err(e) => {
+            eprintln!("failed to create presigning config: {:?}", e);
+            return HttpResponse::InternalServerError().finish();
+        }
+    };
+    let key = Uuid::new_v4().to_string();
+    let request = state
+        .s3_client
+        .put_object()
+        .bucket(&state.bucket)
+        .key(key.clone())
+        .content_type(body.content_type.clone())
+        .presigned(cfg)
+        .await;
+
+    match request {
+        Ok(response) => HttpResponse::Ok().json({
+            UploadResponse {
+                key,
+                url: response.uri().to_string(),
+                expires_in: UPLOAD_EXPIRY_SEC,
+            }
+        }),
+        Err(e) => {
+            eprintln!("failed to generate presigned url: {:?}", e);
+            HttpResponse::InternalServerError().finish()
+        }
+    }
 }
