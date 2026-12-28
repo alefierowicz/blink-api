@@ -1,10 +1,11 @@
 use crate::state::S;
-use actix_web::{HttpResponse, Responder, get, web};
+use actix_web::{HttpResponse, Responder, get, post, web};
 use aws_sdk_s3::primitives::DateTimeFormat;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use serde_json::json;
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
-    cfg.service(list);
+    cfg.service(list).service(upload);
 }
 
 #[derive(Serialize)]
@@ -12,6 +13,17 @@ struct FileItem {
     key: String,
     size: i64,
     last_modified: Option<String>,
+}
+#[derive(Deserialize)]
+struct UploadRequest {
+    filename: String,
+    content_type: String,
+}
+#[derive(Serialize)]
+struct UploadResponse {
+    key: String,
+    url: String,
+    expires_in: u64,
 }
 
 #[get("/files")]
@@ -48,7 +60,14 @@ async fn list(state: S) -> impl Responder {
     HttpResponse::Ok().json(items)
 }
 
-#[get("/uploads")]
-async fn upload(state: S) -> impl Responder {
+#[post("/uploads")]
+async fn upload(_state: S, body: web::Json<UploadRequest>) -> impl Responder {
+    // invalid filenames getting bad req
+    if body.filename.contains('/') || body.filename.contains('\\') || body.filename.is_empty() {
+        return HttpResponse::BadRequest().json(json!({
+            "error": "invalid filename"
+        }));
+    }
+
     HttpResponse::InternalServerError().finish()
 }
