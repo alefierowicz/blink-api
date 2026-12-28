@@ -11,17 +11,21 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(list).service(upload);
 }
 
+/// single file stored in S3
 #[derive(Serialize)]
 struct FileItem {
     key: String,
     size: i64,
     last_modified: Option<String>,
 }
+/// parameters passed into upload that are used to generate a presigned URL
 #[derive(Deserialize)]
 struct UploadRequest {
     filename: String,
     content_type: String,
 }
+
+/// response containing the presigned URL, the item's key & the expiry time.
 #[derive(Serialize)]
 struct UploadResponse {
     key: String,
@@ -29,6 +33,7 @@ struct UploadResponse {
     expires_in: u64,
 }
 
+/// returns a list of all the files currently in the bucket as json
 #[get("/files")]
 async fn list(state: S) -> impl Responder {
     let mut response = state
@@ -64,6 +69,7 @@ async fn list(state: S) -> impl Responder {
     HttpResponse::Ok().json(items)
 }
 
+/// generates a presigned URL for the file described by body
 #[post("/uploads")]
 async fn upload(state: S, body: web::Json<UploadRequest>) -> impl Responder {
     // invalid filenames getting bad req
