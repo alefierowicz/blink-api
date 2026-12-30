@@ -1,15 +1,7 @@
-mod files;
-mod health;
-mod state;
-
-use actix_web::{App, HttpServer, Responder, get, web};
 use aws_config::BehaviorVersion;
-use state::{AppState, S};
-
-#[get("/")]
-async fn index(state: S) -> impl Responder {
-    state.bucket.clone() // temp
-}
+use blink_api::startup::run;
+use blink_api::state::AppState;
+use std::net::TcpListener;
 
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
@@ -24,19 +16,13 @@ async fn main() -> std::io::Result<()> {
     }
 
     let s3_client = aws_sdk_s3::Client::from_conf(builder.build());
-    let state = web::Data::new(AppState {
-        s3_client,
-        bucket: s3_bucket_name,
-    });
-
-    HttpServer::new(move || {
-        App::new()
-            .app_data(state.clone())
-            .service(index)
-            .configure(health::configure)
-            .configure(files::configure)
-    })
-    .bind(("127.0.0.1", 8080))?
-    .run()
+    let listener = TcpListener::bind("127.0.0.1:8080")?;
+    run(
+        listener,
+        AppState {
+            s3_client,
+            bucket: s3_bucket_name,
+        },
+    )?
     .await
 }
