@@ -50,6 +50,17 @@ async fn health_check_works() {
     let response = reqwest::get(format!("{}/healthz", address))
         .await
         .expect("failed to send GET to /healthz");
-    
+
     assert_eq!(response.status().as_u16(), 200)
+}
+
+#[tokio::test]
+async fn health_check_returns_503_when_s3_unreachable() {
+    let address = spawn_app("http://localhost:1").await;
+
+    let response = reqwest::get(format!("{}/healthz", address))
+        .await
+        .expect("failed to send GET to /healthz");
+
+    assert_eq!(response.status().as_u16(), 503)
 }
