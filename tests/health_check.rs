@@ -39,7 +39,7 @@ async fn spawn_app(s3_endpoint: &str) -> String {
     )
     .expect("failed to start server.");
 
-    let _ = tokio::spawn(server);
+    tokio::spawn(server);
     address
 }
 
@@ -52,7 +52,6 @@ async fn liveness_check_works() {
         .expect("failed to send GET to /livez");
 
     assert_eq!(response.status().as_u16(), 200)
-
 }
 
 #[tokio::test]
