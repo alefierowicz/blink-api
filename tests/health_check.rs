@@ -44,6 +44,18 @@ async fn spawn_app(s3_endpoint: &str) -> String {
 }
 
 #[tokio::test]
+async fn liveness_check_works() {
+    // nothing listening on port 1, S3 isnt live but the app itself is
+    let address = spawn_app("http://localhost:1").await;
+    let response = reqwest::get(format!("{}/livez", address))
+        .await
+        .expect("failed to send GET to /livez");
+
+    assert_eq!(response.status().as_u16(), 200)
+
+}
+
+#[tokio::test]
 async fn health_check_works() {
     let address = spawn_app("http://localhost:9000").await;
 

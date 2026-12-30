@@ -4,8 +4,10 @@ use serde_json::json;
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(healthz);
+    cfg.service(livez);
 }
 
+/// readiness check
 #[get("/healthz")]
 async fn healthz(state: S) -> impl Responder {
     match state
@@ -21,4 +23,10 @@ async fn healthz(state: S) -> impl Responder {
             HttpResponse::ServiceUnavailable().finish()
         }
     }
+}
+
+/// liveness check
+#[get("/livez")]
+async fn livez() -> impl Responder {
+    HttpResponse::Ok().finish()
 }
